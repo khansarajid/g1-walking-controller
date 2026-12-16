@@ -133,3 +133,55 @@ def test_stride_is_capped_by_the_balance_feedback(k_vx, expect_survive):
     p.k_vx = k_vx
     m = rollout(params=p, duration=15.0)
     assert m["survived"] is expect_survive
+
+
+# --- invariants that would have caught the evidence bugs -------------------
+# Three failures in this project were not wrong physics but wrong
+# measurement: a "no change" refactor that changed everything, a cached
+# model that was silently mutated, and a best-case figure reported as if it
+# were the worst case. These pin the first two.
+
+def test_torque_mode_with_default_gains_matches_the_position_servo():
+    """A pure refactor must change nothing.
+
+    This is the test that was missing when a stray np.clip turned 3.9 m of
+    walking into 0.2 m and the result was believed for weeks.
+    """
+    from controller.simulate import rollout
+    pos = rollout(stage="walk", duration=10.0, torque_mode=False)
+    trq = rollout(stage="walk", duration=10.0, torque_mode=True,
+                  stance_kp=None, gravity_ff=False)
+    assert trq["survived"] == pos["survived"]
+    assert abs(trq["distance_x_m"] - pos["distance_x_m"]) < 0.15, (
+        f"torque mode is not a faithful refactor: "
+        f"{trq['distance_x_m']:.3f} m vs {pos['distance_x_m']:.3f} m"
+    )
+
+
+def test_a_torque_mode_run_does_not_poison_the_next_position_mode_run():
+    """to_torque_mode mutates the model in place; the cache must not share it."""
+    from controller.simulate import rollout
+    before = rollout(stage="walk", duration=6.0, torque_mode=False)
+    rollout(stage="walk", duration=6.0, torque_mode=True, stance_kp=50)
+    after = rollout(stage="walk", duration=6.0, torque_mode=False)
+    assert abs(after["distance_x_m"] - before["distance_x_m"]) < 1e-6, (
+        "a torque-mode run changed the model seen by a later position-mode "
+        f"run: {before['distance_x_m']:.3f} -> {after['distance_x_m']:.3f}"
+    )
+
+
+def test_torque_limits_refuse_to_guess_when_the_model_declares_none():
+    """Menagerie moved the G1 limits between fields on 2026-11-02."""
+    import numpy as np
+    import pytest
+    from controller.ik import G1
+    from controller.torque import torque_limits
+    r = G1(None, fresh=True)
+    lim = torque_limits(r.model)
+    assert np.all(lim > 0) and np.all(lim < 1e5), (
+        f"implausible torque limits {lim[:6]} - check the Menagerie version"
+    )
+    r.model.jnt_actfrcrange[:] = 0
+    r.model.actuator_forcerange[:] = 0
+    with pytest.raises(ValueError):
+        torque_limits(r.model)

@@ -331,10 +331,13 @@ The second confirming experiment: soften the stance leg so it stops dragging.
 Slip falls 3.7× (0.824 → 0.221 m) and friction saturation falls from 5.2% to
 2.8% — and travel never exceeded 9 cm.
 
-> **This second experiment has since been retracted.** It was measured
-> through the `np.clip` bug described in §11, which throttled the torque-mode
-> baseline to 0.215 m before compliance was even applied. Compliance never
-> had a fair trial. Redone on a faithful baseline:
+> **This second experiment is unresolved.** It was measured through the
+> `np.clip` bug described in §11, which throttled the torque-mode baseline
+> to 0.215 m before compliance was even applied — so compliance never had a
+> fair trial. The *mechanism* by which the clip does that is still not
+> established (the first explanation given was wrong; see §11), so treat
+> this as an open question rather than a clean retraction. Redone on a
+> baseline that does reproduce the position servo:
 >
 > | configuration | travel | slip / travel |
 > |---|---|---|
@@ -345,6 +348,10 @@ Slip falls 3.7× (0.824 → 0.221 m) and friction saturation falls from 5.2% to
 >
 > A compliant stance leg nearly halves the slip while keeping 89% of the
 > travel. Softening the leg does **not** remove the locomotion.
+>
+> Note the second row: the faithful torque-mode refactor still skates at
+> **88%**, identical to the position servo. Removing the clip restored the
+> travel *and* the skating, which is what the diagnosis predicts.
 >
 > The first experiment (μ = 2.0 collapses drift from 1.18 m to 2 cm) was run
 > in position mode and is unaffected. The core diagnosis stands; only this
@@ -399,13 +406,30 @@ the CoP to balance; hip+knee alone works down to `kp=20`. And **compensating
 the full 3D contact force fails**, informatively: cancelling the tangential
 component removes the very thing driving the robot forward.
 
-**The np.clip that invalidated every torque-mode result.** The torque
-controller clipped its commanded torque to `jnt_actfrcrange` — but MuJoCo
-already enforces that on the total actuator force, so the joint was limited
-twice. The clip fired on only **4.2% of steps and cost 95% of the travel**:
-`walk` covered 0.215 m with it and 3.906 m without, against the position
-servo's 3.911 m. Every torque-mode measurement in this project was taken
-through that bug.
+**The np.clip that invalidated every torque-mode result — cause still
+open.** The torque controller clipped its commanded torque to
+`jnt_actfrcrange`. Removing the clip changes `walk` from 0.215 m to 3.906 m,
+against the position servo's 3.911 m, reproducibly.
+
+The first explanation recorded here was that MuJoCo already clamps the total
+actuator force, so the joint was "limited twice". **That is wrong** — a
+second clamp at the same limit is idempotent. The clip can only matter
+because it lands *before* the actuator's damping term is added:
+
+    no clip : clamp(tau - kd*qd, lim)
+    clip    : clamp(clamp(tau, lim) - kd*qd, lim)
+
+which differ when `|tau| > lim` and damping pulls the total back inside.
+Measured on the healthy trajectory, however, those two paths differ on only
+**7 of 10 000 steps, by at most 5.24 N·m** — far too little to explain an
+18× change in travel by itself. The "4.2% of steps clipped" once quoted was
+measured on the already-collapsed clip-ON trajectory, so it is a symptom of
+the failure, not its cause.
+
+Still-open candidates: chaotic amplification of those few perturbed steps,
+or the model-cache mutation bug interacting with it. Until this is pinned
+down, conclusions that rest on torque-mode measurements are **unresolved**,
+not safely retracted.
 
 **Torque-mode stance.** Converting the stance leg to torque actuators with an
 explicit Python PD produced single-step forces matching the position servo to

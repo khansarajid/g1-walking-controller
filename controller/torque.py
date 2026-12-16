@@ -87,9 +87,37 @@ def to_torque_mode(model):
 
 
 def torque_limits(model):
-    """Per-actuator torque limit from the joint's actuatorfrcrange."""
-    return np.array([abs(model.jnt_actfrcrange[i + 1][1]) or 1e6
-                     for i in range(model.nu)])
+    """Per-actuator torque limit, read from whichever field the model uses.
+
+    VERSION TRAP. Menagerie moved the G1's limits from `jnt_actfrcrange` to
+    `actuator_forcerange` on 2026-11-02. Whichever field is unused reads
+    [0, 0]. Reading only one field therefore silently returns "no limit" on
+    half the model versions, and an earlier version of this function did
+    exactly that (`abs(...) or 1e6`), so an un-pinned Menagerie update would
+    have quietly removed all torque limiting with no error.
+
+    The copy this repo was developed against is the 2025-08-07 model, where
+    `jnt_actfrcrange` is populated and `actuator_forcerange` is all zeros.
+    Pin your Menagerie commit; see models/README.md.
+    """
+    jnt = np.array([abs(model.jnt_actfrcrange[i + 1][1])
+                    for i in range(model.nu)])
+    act = np.array([abs(model.actuator_forcerange[i][1])
+                    for i in range(model.nu)])
+    if jnt.any() and act.any():
+        lim = np.minimum(np.where(jnt > 0, jnt, np.inf),
+                         np.where(act > 0, act, np.inf))
+    elif jnt.any():
+        lim = jnt
+    elif act.any():
+        lim = act
+    else:
+        raise ValueError(
+            "This model declares no actuator torque limits in either "
+            "jnt_actfrcrange or actuator_forcerange. Refusing to guess - "
+            "check the Menagerie version (see models/README.md)."
+        )
+    return np.where(np.isfinite(lim) & (lim > 0), lim, 1e6)
 
 
 class TorqueController:
@@ -222,17 +250,35 @@ class TorqueController:
         if self.gravity_ff and self.stance_kp is not None:
             tau = tau + self._gravity_ff(w)
 
-        # DO NOT CLIP HERE. MuJoCo already enforces jnt_actfrcrange on the
-        # TOTAL actuator force, so clipping the commanded part as well
-        # limited the joint twice. An earlier version did exactly that and
-        # it silently wrecked every torque-mode measurement in this repo:
-        # with the clip, `walk` covered 0.215 m in 20 s; without it, 3.906 m,
-        # against the position servo's 3.911 m. A faithful refactor, hidden
-        # behind one redundant np.clip.
+        # DO NOT CLIP HERE - but the reason is NOT the one first recorded.
         #
-        # The clip fired on only 4.2% of steps and cost 95% of the travel,
-        # which says something about the gait: the forward motion comes from
-        # rare, high-torque moments, not from steady effort.
+        # Observed, and reproducible: with the clip `walk` covers 0.215 m in
+        # 20 s; without it, 3.906 m, against the position servo's 3.911 m.
+        #
+        # The first explanation given - "MuJoCo already clamps the total, so
+        # this limits the joint twice" - is WRONG. Clipping twice at the same
+        # limit is idempotent and cannot change anything. The clip only
+        # matters because it lands BEFORE the actuator's damping term is
+        # added (to_torque_mode deliberately leaves damping in the actuator):
+        #
+        #     no clip : clamp(tau - kd*qd, lim)
+        #     clip    : clamp(clamp(tau, lim) - kd*qd, lim)
+        #
+        # These differ whenever |tau| > lim and the damping term pulls the
+        # total back inside the limit. Measured on the healthy (clip-off)
+        # trajectory, though, they differ on only 7 of 10000 steps, by at
+        # most 5.24 N m - far too little to explain an 18x change in travel
+        # on its own.
+        #
+        # The "4.2% of steps clipped" figure once quoted here was measured on
+        # the already-degraded clip-ON trajectory, so it is a consequence of
+        # the collapse, not its cause.
+        #
+        # STATUS: the clip is a real cause of the 0.215 m result, the exact
+        # mechanism is NOT established, and the compliance conclusion that
+        # depended on it is UNRESOLVED rather than cleanly retracted. Other
+        # candidates not yet ruled out: the model-cache mutation bug, and
+        # chaotic amplification of those few perturbed steps.
         #
         # The counters are kept, as diagnostics only.
         clipped = np.abs(tau) > self.lim

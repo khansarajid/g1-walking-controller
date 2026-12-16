@@ -475,12 +475,22 @@ and softening it falls over at every gain.
 Slip nearly halved while keeping 89% of the travel. Standing holds at
 `stance_kp = 20` with 2.17° of tilt, better than the stiff baseline's 3.37°.
 
-**A retraction.** An earlier version of this work reported that stance
-compliance cut slip but capped travel below 9 cm. That was an artifact: the
-torque controller clipped its commanded torque to `jnt_actfrcrange`, which
-MuJoCo already enforces on the total actuator force, so the joint was limited
-twice. The clip fired on 4.2% of steps and cost 95% of the travel. Compliance
-never had a fair trial. Details in [PROJECT.md](PROJECT.md) §11.
+**An open question, previously stated as a retraction.** An earlier version
+of this work reported that stance compliance cut slip but capped travel
+below 9 cm. That was measured through a `np.clip` on the commanded torque
+which throttled the torque-mode baseline to 0.215 m before compliance was
+applied, so the comparison was invalid. The mechanism, however, is **not
+established**: the explanation first given here ("MuJoCo clamps it too, so
+the joint was limited twice") is wrong, because a second clamp at the same
+limit is idempotent. The clip lands before the actuator's damping term, but
+on the healthy trajectory the two paths differ on only 7 of 10 000 steps.
+Treat the compliance result as open. Details in [PROJECT.md](PROJECT.md) §11.
+
+**Pin your Menagerie commit.** The G1's torque limits moved from
+`jnt_actfrcrange` to `actuator_forcerange` on 2026-11-02; the unused field
+reads `[0, 0]`. This repo was developed against the 2025-08-07 model.
+`torque_limits()` now reads both fields and raises rather than silently
+returning "no limit".
 
 **What is still missing** is the horizontal force. Adding a tangential force
 from the speed error through the same CoP Jacobian, clamped to `0.5·μ·F_z`,
