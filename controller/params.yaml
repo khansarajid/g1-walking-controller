@@ -1,0 +1,111 @@
+# Tuned gait parameters.
+#
+# Found with tuning/cmaes_tune.py (CMA-ES) and validated over 20-40 s runs from
+# several different start conditions. Re-running the tuner writes a block you
+# can paste back in here.
+#
+# All four presets are the SAME controller: 'stand' simply freezes the gait
+# clock (step_freq = 0), and 'step' walks in place (vx_cmd = 0).
+
+
+# Stage 0 - hold a standing posture. 20 s, 2.4 deg max tilt, 2.5 J.
+stand:
+  step_freq: 0.0
+  sway: 0.0
+  arm_swing: 0.0
+  vx_cmd: 0.0
+  stance_height: 0.7
+  k_pitch: 0.8
+  d_pitch: 0.08
+  k_roll: 0.8
+  d_roll: 0.08
+
+# Stage 1 - step in place. 20 s, drift < 7 cm, duty 0.65 per foot.
+step:
+  step_freq: 1.8917
+  duty: 0.6309
+  step_height: 0.0233
+  sway: 0.011
+  sway_lead: 0.1346
+  stance_height: 0.713
+  k_vx: 0.182
+  k_vy: 0.2188
+  k_pitch: 0.8698
+  k_roll: 1.4961
+  d_pitch: 0.1632
+  d_roll: 0.0005
+  arm_swing: 0.4287
+  vx_cmd: 0.0
+
+# Stage 2a - the FAST forward gait. 30 s, 5.93 m at 0.19 m/s,
+# 6.9 deg max tilt. Spends 52% of the cycle on both feet, so it
+# reads as a shuffle, but it survives every start condition tested.
+walk:
+  step_freq: 2.3386
+  duty: 0.55
+  step_height: 0.017
+  sway: 0.0179
+  sway_lead: 0.067
+  stance_height: 0.72
+  k_vx: 0.1712
+  k_vy: 0.1943
+  k_pitch: 0.2261
+  k_roll: 1.9816
+  d_pitch: 0.2
+  d_roll: 0.0
+  arm_swing: 0.5878
+  vx_cmd: 0.3
+
+# Stage 2b - human-like walk cycle. Real single support, heel-toe
+# roll through stance, 5.8 cm swing clearance, 11% double support
+# (a human is ~20%). 20 s, 2.38 m at 0.12 m/s.
+#
+# Slower than 'walk' but, measured, about TWICE as push-resistant in
+# every direction (80/80/40 N vs 40/60/20 N). I expected the reverse.
+human:
+  step_freq: 2.3207
+  duty: 0.644
+  step_height: 0.0821
+  sway: 0.1396
+  sway_lead: -0.0636
+  stance_height: 0.6735
+  k_vx: 0.2159
+  k_vy: 0.2627
+  k_pitch: 1.9964
+  k_roll: 2.4711
+  d_pitch: 0.0449
+  d_roll: 0.1902
+  arm_swing: 0.7144
+  heel_strike: 0.101
+  toe_off: -0.0291
+  swing_clear: 0.1353
+  vx_cmd: 0.3
+
+# Stage 2c - 'walk' with capture-point foot placement on BOTH axes, and the
+# DCM offset derived from the command rather than fixed.
+#   forward push    80 N at every phase tested, vs 40 N for 'walk'
+#   lateral push    60 N, matching 'walk' (sagittal-only CP managed only 3/4
+#                   at 60 N - adding it to one axis alone made lateral worse)
+#   walking         2.58 m / 12 s at 0.207 m/s, stride 0.099 m
+#                   (plain 'walk': 0.186 m/s, stride 0.086 m)
+walk_cp:
+  step_freq: 2.3386
+  duty: 0.55
+  step_height: 0.017
+  sway: 0.0179
+  sway_lead: 0.067
+  stance_height: 0.72
+  k_vx: 0.1712
+  k_vy: 0.1943
+  k_pitch: 0.2261
+  k_roll: 1.9816
+  d_pitch: 0.2
+  d_roll: 0.0
+  arm_swing: 0.5878
+  vx_cmd: 0.3
+  use_capture_point: 1.0
+  cp_offset: 0.06
+  cp_max: 0.3
+  cp_auto_offset: 1
+  cp_lateral: 1
+  cp_max_y: 0.12

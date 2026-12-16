@@ -1,0 +1,13 @@
+# core - needed to run the controller and the tests
+mujoco>=3.0
+numpy>=1.24
+
+# tuning
+cma>=3.2            # CMA-ES parameter search
+matplotlib>=3.7     # the stride-saturation figure
+
+# optional
+PyYAML>=6.0         # nicer params.yaml parsing (a fallback parser is built in)
+imageio>=2.30       # video recording
+imageio-ffmpeg>=0.4 # mp4 encoder
+pytest>=7.0         # test suite

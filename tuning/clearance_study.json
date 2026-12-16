@@ -1,0 +1,30 @@
+[
+  {
+    "step_height": 0.017,
+    "survived": true,
+    "distance_m": 2.923,
+    "landing_phase": 0.8145340000000076,
+    "push_threshold_N": 40
+  },
+  {
+    "step_height": 0.03,
+    "survived": false,
+    "distance_m": -0.068,
+    "landing_phase": 0.5312860000000015,
+    "push_threshold_N": 0
+  },
+  {
+    "step_height": 0.05,
+    "survived": false,
+    "distance_m": -0.124,
+    "landing_phase": 0.5390290000000006,
+    "push_threshold_N": 0
+  },
+  {
+    "step_height": 0.082,
+    "survived": false,
+    "distance_m": -0.059,
+    "landing_phase": 0.17489800000000086,
+    "push_threshold_N": 0
+  }
+]

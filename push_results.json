@@ -1,0 +1,50 @@
+{
+  "window_s": 0.1,
+  "results": {
+    "stand_fwd": {
+      "max_survived_N": 100,
+      "first_failed_N": 140,
+      "max_survived_Ns": 10.0
+    },
+    "stand_lat": {
+      "max_survived_N": 180,
+      "first_failed_N": 240,
+      "max_survived_Ns": 18.0
+    },
+    "stand_back": {
+      "max_survived_N": 100,
+      "first_failed_N": 140,
+      "max_survived_Ns": 10.0
+    },
+    "walk_fwd": {
+      "max_survived_N": 40,
+      "first_failed_N": 60,
+      "max_survived_Ns": 4.0
+    },
+    "walk_lat": {
+      "max_survived_N": 60,
+      "first_failed_N": 80,
+      "max_survived_Ns": 6.0
+    },
+    "walk_back": {
+      "max_survived_N": 20,
+      "first_failed_N": 40,
+      "max_survived_Ns": 2.0
+    },
+    "human_fwd": {
+      "max_survived_N": 80,
+      "first_failed_N": 100,
+      "max_survived_Ns": 8.0
+    },
+    "human_lat": {
+      "max_survived_N": 80,
+      "first_failed_N": 100,
+      "max_survived_Ns": 8.0
+    },
+    "human_back": {
+      "max_survived_N": 40,
+      "first_failed_N": 60,
+      "max_survived_Ns": 4.0
+    }
+  }
+}

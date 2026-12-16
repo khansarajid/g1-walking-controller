@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# the G1 model is fetched, not vendored - see models/README.md
+models/unitree_g1/
+mujoco_menagerie/
+
+# training artefacts
+*.pkl
+ckpt/
+outputs/
+
+# OS
+.DS_Store
+Thumbs.db
